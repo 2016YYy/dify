@@ -72,7 +72,7 @@ type MenuFilterProviderProps = BaseMenu.FilterProvider.Props
 type MenuFilterProviderChangeEventReason = BaseMenu.FilterProvider.ChangeEventReason
 type MenuFilterProviderChangeEventDetails = BaseMenu.FilterProvider.ChangeEventDetails
 
-type MenuInputGroupProps = InputGroupProps
+type MenuInputGroupProps = Omit<InputGroupProps, 'size'>
 
 // A dify-ui composition over `InputGroup` with the menu's input and clear parts; it carries no Base
 // UI state attributes. Laid out like the Combobox popup search, with a minimum width because the
@@ -121,7 +121,7 @@ function MenuClear({ className, children, ...props }: MenuClearProps) {
     <BaseMenu.Clear
       className={(state) =>
         cn(
-          'flex size-5 shrink-0 items-center justify-center rounded-md text-text-tertiary outline-hidden hover:bg-components-input-bg-hover hover:text-text-secondary',
+          'flex size-5 shrink-0 items-center justify-center rounded-md text-text-tertiary outline-hidden hover:bg-state-base-hover hover:text-text-secondary',
           resolveClassName(className, state),
         )
       }
