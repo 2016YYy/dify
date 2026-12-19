@@ -4,6 +4,7 @@ import { page, userEvent } from 'vite-plus/test/browser'
 import { render } from 'vitest-browser-react'
 import { expectA11yThemes } from '../../../test-utils/a11y-test'
 import { DirectionProvider } from '../../direction-provider'
+import { Input } from '../../input'
 import {
   createMenuHandle,
   Menu,
@@ -35,13 +36,19 @@ import {
 const renderWithSafeViewport = (ui: React.ReactNode) =>
   render(<div style={{ minHeight: '100vh', minWidth: '100vw', padding: '240px' }}>{ui}</div>)
 
-function FilterableMenu({ items = ['Rename workspace', 'Manage billing'] }: { items?: string[] }) {
+function FilterableMenu({
+  items = ['Rename workspace', 'Manage billing'],
+  size,
+}: {
+  items?: string[]
+  size?: 'sm' | 'md' | 'lg'
+}) {
   return (
     <MenuFilterProvider>
       <Menu open>
         <MenuTrigger>Workspace actions</MenuTrigger>
         <MenuContent>
-          <MenuInputGroup>
+          <MenuInputGroup size={size}>
             <span aria-hidden="true" data-testid="search-icon">
               🔍
             </span>
@@ -62,6 +69,39 @@ function FilterableMenu({ items = ['Rename workspace', 'Manage billing'] }: { it
 
 describe('menu wrapper', () => {
   describe('filtering', () => {
+    it('should size the filter input group like a medium Input', async () => {
+      const screen = await renderWithSafeViewport(
+        <div>
+          <Input aria-label="Reference" />
+          <FilterableMenu />
+        </div>,
+      )
+      const reference = screen.getByRole('textbox', { name: 'Reference' }).element()
+      const input = screen.getByRole('searchbox', { name: 'Filter actions' }).element()
+
+      expect(input.parentElement!.getBoundingClientRect().height).toBe(
+        reference.getBoundingClientRect().height,
+      )
+      expect(getComputedStyle(input).fontSize).toBe(getComputedStyle(reference).fontSize)
+    })
+
+    it('should size a small filter input group like a small Input', async () => {
+      const screen = await renderWithSafeViewport(
+        <div>
+          <Input size="sm" aria-label="Reference" />
+          <FilterableMenu size="sm" />
+        </div>,
+      )
+      const reference = screen.getByRole('textbox', { name: 'Reference' }).element()
+      const input = screen.getByRole('searchbox', { name: 'Filter actions' }).element()
+
+      expect(input.parentElement!.getBoundingClientRect().height).toBe(24)
+      expect(input.parentElement!.getBoundingClientRect().height).toBe(
+        reference.getBoundingClientRect().height,
+      )
+      expect(getComputedStyle(input).fontSize).toBe(getComputedStyle(reference).fontSize)
+    })
+
     it('should focus the filter input when the input group surface is pressed', async () => {
       const screen = await renderWithSafeViewport(<FilterableMenu />)
       const input = screen.getByRole('searchbox', { name: 'Filter actions' })
