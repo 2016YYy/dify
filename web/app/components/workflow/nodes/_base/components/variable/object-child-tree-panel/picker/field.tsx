@@ -1,10 +1,9 @@
 'use client'
-import type { FC } from 'react'
 import type { Field as FieldType } from '../../../../../llm/types'
 import type { ValueSelector } from '@/app/components/workflow/types'
 import { cn } from '@langgenius/dify-ui/cn'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@langgenius/dify-ui/tooltip'
-import * as React from 'react'
+import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Type } from '../../../../../llm/types'
 import { getFieldType } from '../../../../../llm/utils'
@@ -12,16 +11,16 @@ import TreeIndentLine from '../tree-indent-line'
 
 const MAX_DEPTH = 10
 
-type Props = Readonly<{
+type Props = {
   valueSelector: ValueSelector
   name: string
   payload: FieldType
   depth?: number
   readonly?: boolean
-  onSelect?: (valueSelector: ValueSelector) => void
-}>
+  onSelect?: (valueSelector: ValueSelector, field?: FieldType) => void
+}
 
-const Field: FC<Props> = ({ valueSelector, name, payload, depth = 1, readonly, onSelect }) => {
+const Field = ({ valueSelector, name, payload, depth = 1, readonly, onSelect }: Props) => {
   const { t } = useTranslation(['app'])
   const isLastFieldHighlight = readonly
   const hasChildren = payload.type === Type.object && payload.properties
@@ -41,9 +40,9 @@ const Field: FC<Props> = ({ valueSelector, name, payload, depth = 1, readonly, o
                 !readonly && 'hover:bg-state-base-hover',
                 (readonly || depth === MAX_DEPTH + 1) && 'cursor-default',
               )}
-              onMouseDown={() => !readonly && onSelect?.([...valueSelector, name])}
+              onMouseDown={() => !readonly && onSelect?.([...valueSelector, name], payload)}
               onClick={(e) => {
-                if (!readonly && e.detail === 0) onSelect?.([...valueSelector, name])
+                if (!readonly && e.detail === 0) onSelect?.([...valueSelector, name], payload)
               }}
             >
               <span className="flex grow items-stretch">
@@ -90,4 +89,4 @@ const Field: FC<Props> = ({ valueSelector, name, payload, depth = 1, readonly, o
     </div>
   )
 }
-export default React.memo(Field)
+export default memo(Field)

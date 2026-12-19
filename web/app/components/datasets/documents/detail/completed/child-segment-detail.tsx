@@ -1,10 +1,10 @@
 import type { ChildChunkResponse } from '@dify/contracts/api/console/datasets/types.gen'
-import type { FC } from 'react'
+import type { EventEmitter, EventEmitterValue } from '@/context/event-emitter'
 import type { ChunkingMode } from '@/models/datasets'
 import { cn } from '@langgenius/dify-ui/cn'
+import { DrawerTitle } from '@langgenius/dify-ui/drawer'
 import { Separator } from '@langgenius/dify-ui/separator'
-import * as React from 'react'
-import { useMemo, useState } from 'react'
+import { memo, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useEventEmitterContextContext } from '@/context/event-emitter'
 import { formatNumber } from '@/utils/format'
@@ -24,17 +24,32 @@ type IChildSegmentDetailProps = {
   docForm: ChunkingMode
 }
 
+function ChildSegmentLoadingUpdates({
+  eventEmitter,
+  onLoadingChange,
+}: {
+  eventEmitter: EventEmitter<EventEmitterValue>
+  onLoadingChange: (loading: boolean) => void
+}) {
+  eventEmitter.useSubscription((event) => {
+    if (event === 'update-child-segment') onLoadingChange(true)
+    if (event === 'update-child-segment-done') onLoadingChange(false)
+  })
+
+  return null
+}
+
 /**
  * Show all the contents of the segment
  */
-const ChildSegmentDetail: FC<IChildSegmentDetailProps> = ({
+const ChildSegmentDetail = ({
   chunkId,
   childChunkInfo,
   onUpdate,
   onCancel,
   docForm,
-}) => {
-  const editorRef = React.useRef<HTMLDivElement>(null)
+}: IChildSegmentDetailProps) => {
+  const editorRef = useRef<HTMLDivElement>(null)
   const { t } = useTranslation(['common', 'datasetDocuments'])
   const canEdit = useDocumentContext((s) => s.canEdit)
   const [content, setContent] = useState(childChunkInfo?.content || '')
@@ -42,11 +57,6 @@ const ChildSegmentDetail: FC<IChildSegmentDetailProps> = ({
   const [loading, setLoading] = useState(false)
   const fullScreen = useSegmentListContext((s) => s.fullScreen)
   const toggleFullScreen = useSegmentListContext((s) => s.toggleFullScreen)
-
-  eventEmitter?.useSubscription((v) => {
-    if (v === 'update-child-segment') setLoading(true)
-    if (v === 'update-child-segment-done') setLoading(false)
-  })
 
   const handleCancel = () => {
     onCancel()
@@ -71,6 +81,9 @@ const ChildSegmentDetail: FC<IChildSegmentDetailProps> = ({
 
   return (
     <div ref={editorRef} className="flex h-full flex-col">
+      {eventEmitter && (
+        <ChildSegmentLoadingUpdates eventEmitter={eventEmitter} onLoadingChange={setLoading} />
+      )}
       <div
         className={cn(
           'flex items-center justify-between',
@@ -78,11 +91,11 @@ const ChildSegmentDetail: FC<IChildSegmentDetailProps> = ({
         )}
       >
         <div className="flex flex-col">
-          <div className="system-xl-semibold text-text-primary">
+          <DrawerTitle className="system-xl-semibold text-text-primary">
             {t(($) => $[canEdit ? 'segment.editChildChunk' : 'segment.chunkDetail'], {
               ns: 'datasetDocuments',
             })}
-          </div>
+          </DrawerTitle>
           <div className="flex items-center gap-x-2">
             <SegmentIndexTag
               positionId={childChunkInfo?.position || ''}
@@ -173,4 +186,4 @@ const ChildSegmentDetail: FC<IChildSegmentDetailProps> = ({
   )
 }
 
-export default React.memo(ChildSegmentDetail)
+export default memo(ChildSegmentDetail)

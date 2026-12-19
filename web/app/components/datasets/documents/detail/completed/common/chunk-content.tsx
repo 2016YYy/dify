@@ -1,21 +1,20 @@
 import type { TextareaProps } from '@langgenius/dify-ui/textarea'
-import type { FC } from 'react'
+import type { RefObject } from 'react'
 import { cn } from '@langgenius/dify-ui/cn'
 import { Textarea } from '@langgenius/dify-ui/textarea'
-import * as React from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Markdown } from '@/app/components/base/markdown'
 import { ChunkingMode } from '@/models/datasets'
 type IAutoResizeTextAreaProps = Omit<TextareaProps, 'defaultValue' | 'onValueChange' | 'value'> & {
   value: string
-  onValueChange: (value: string) => void
-  containerRef: React.RefObject<HTMLDivElement | null>
-  labelRef: React.RefObject<HTMLDivElement | null>
+  onValueChange: NonNullable<TextareaProps['onValueChange']>
+  containerRef: RefObject<HTMLDivElement | null>
+  labelRef: RefObject<HTMLDivElement | null>
   focusOnMount?: boolean
 }
 
-const AutoResizeTextArea: FC<IAutoResizeTextAreaProps> = React.memo(
+const AutoResizeTextArea = memo(
   ({
     className,
     placeholder,
@@ -26,7 +25,7 @@ const AutoResizeTextArea: FC<IAutoResizeTextAreaProps> = React.memo(
     labelRef,
     focusOnMount,
     ...rest
-  }) => {
+  }: IAutoResizeTextAreaProps) => {
     const textareaRef = useRef<HTMLTextAreaElement>(null)
     const observerRef = useRef<ResizeObserver>(null)
     const [maxHeight, setMaxHeight] = useState(0)
@@ -89,18 +88,18 @@ AutoResizeTextArea.displayName = 'AutoResizeTextArea'
 type IQATextAreaProps = {
   question: string
   answer?: string
-  onQuestionChange: (question: string) => void
-  onAnswerChange?: (answer: string) => void
+  onQuestionChange: NonNullable<TextareaProps['onValueChange']>
+  onAnswerChange?: TextareaProps['onValueChange']
   isEditMode?: boolean
 }
 
-const QATextArea: FC<IQATextAreaProps> = React.memo(
-  ({ question, answer, onQuestionChange, onAnswerChange, isEditMode = true }) => {
+const QATextArea = memo(
+  ({ question, answer, onQuestionChange, onAnswerChange, isEditMode = true }: IQATextAreaProps) => {
     const { t } = useTranslation(['datasetDocuments'])
     const containerRef = useRef<HTMLDivElement>(null)
     const labelRef = useRef<HTMLDivElement>(null)
-    const questionLabelId = React.useId()
-    const answerLabelId = React.useId()
+    const questionLabelId = useId()
+    const answerLabelId = useId()
 
     return (
       <div ref={containerRef} className="h-full overflow-hidden">
@@ -116,7 +115,7 @@ const QATextArea: FC<IQATextAreaProps> = React.memo(
           value={question}
           aria-labelledby={questionLabelId}
           placeholder={t(($) => $['segment.questionPlaceholder'], { ns: 'datasetDocuments' })}
-          onValueChange={(value) => onQuestionChange(value)}
+          onValueChange={onQuestionChange}
           disabled={!isEditMode}
           containerRef={containerRef}
           labelRef={labelRef}
@@ -129,7 +128,7 @@ const QATextArea: FC<IQATextAreaProps> = React.memo(
           value={answer ?? ''}
           aria-labelledby={answerLabelId}
           placeholder={t(($) => $['segment.answerPlaceholder'], { ns: 'datasetDocuments' })}
-          onValueChange={(value) => onAnswerChange?.(value)}
+          onValueChange={(value, eventDetails) => onAnswerChange?.(value, eventDetails)}
           disabled={!isEditMode}
           focusOnMount
           containerRef={containerRef}
@@ -145,20 +144,20 @@ QATextArea.displayName = 'QATextArea'
 type IChunkContentProps = {
   question: string
   answer?: string
-  onQuestionChange: (question: string) => void
-  onAnswerChange?: (answer: string) => void
+  onQuestionChange: NonNullable<TextareaProps['onValueChange']>
+  onAnswerChange?: TextareaProps['onValueChange']
   isEditMode?: boolean
   docForm: ChunkingMode
 }
 
-const ChunkContent: FC<IChunkContentProps> = ({
+const ChunkContent = ({
   question,
   answer,
   onQuestionChange,
   onAnswerChange,
   isEditMode,
   docForm,
-}) => {
+}: IChunkContentProps) => {
   const { t } = useTranslation(['datasetDocuments'])
   const contentTextareaRef = useRef<HTMLTextAreaElement>(null)
 
@@ -195,7 +194,7 @@ const ChunkContent: FC<IChunkContentProps> = ({
       value={question}
       aria-label={t(($) => $['segment.contentPlaceholder'], { ns: 'datasetDocuments' })}
       placeholder={t(($) => $['segment.contentPlaceholder'], { ns: 'datasetDocuments' })}
-      onValueChange={(value) => onQuestionChange(value)}
+      onValueChange={onQuestionChange}
       disabled={!isEditMode}
     />
   )
@@ -203,4 +202,4 @@ const ChunkContent: FC<IChunkContentProps> = ({
 
 ChunkContent.displayName = 'ChunkContent'
 
-export default React.memo(ChunkContent)
+export default memo(ChunkContent)

@@ -1,6 +1,5 @@
 'use client'
 
-import type { FC } from 'react'
 import type { ConfigurationAppMode } from '@/app/components/app/configuration/hooks/configuration-lifecycle/types'
 import type { Inputs } from '@/models/debug'
 import type { VisionFile, VisionSettings } from '@/types/app'
@@ -10,6 +9,7 @@ import { Input } from '@langgenius/dify-ui/input'
 import {
   Select,
   SelectContent,
+  SelectIcon,
   SelectItem,
   SelectItemIndicator,
   SelectItemText,
@@ -18,14 +18,12 @@ import {
 } from '@langgenius/dify-ui/select'
 import { Textarea } from '@langgenius/dify-ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@langgenius/dify-ui/tooltip'
-import * as React from 'react'
-import { useEffect, useId, useMemo, useState } from 'react'
+import { memo, useEffect, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useContext } from 'use-context-selector'
 import FeatureBar from '@/app/components/base/features/new-feature-panel/feature-bar'
 import TextGenerationImageUploader from '@/app/components/base/image-uploader/text-generation-image-uploader'
 import BoolInput from '@/app/components/workflow/nodes/_base/components/before-run-form/bool-input'
-import ConfigContext from '@/context/debug-configuration'
+import { useDebugConfigurationContext } from '@/context/debug-configuration'
 import { ModelModeType } from '@/types/app'
 
 export type IPromptValuePanelProps = {
@@ -42,13 +40,13 @@ function formatPromptInputValue(value: unknown): string {
   return ''
 }
 
-const PromptValuePanel: FC<IPromptValuePanelProps> = ({
+const PromptValuePanel = ({
   appType,
   onSend,
   inputs,
   visionConfig,
   onVisionFilesChange,
-}) => {
+}: IPromptValuePanelProps) => {
   const { t } = useTranslation(['appDebug', 'common', 'workflow'])
   const baseId = useId()
   const {
@@ -62,7 +60,7 @@ const PromptValuePanel: FC<IPromptValuePanelProps> = ({
     isAdvancedMode,
     completionPromptConfig,
     chatPromptConfig,
-  } = useContext(ConfigContext)
+  } = useDebugConfigurationContext()
   const debugInputReadonly = !canTestAndRun
   const [userInputFieldCollapse, setUserInputFieldCollapse] = useState(false)
   const promptVariables = modelConfig.configs.prompt_variables.filter(({ key, name }) => {
@@ -99,7 +97,7 @@ const PromptValuePanel: FC<IPromptValuePanelProps> = ({
     if (hasChanges) setInputs(newInputs)
   }, [promptVariables, inputs, setInputs])
 
-  const canNotRun = useMemo(() => {
+  const canNotRun = (() => {
     if (mode !== 'completion') return true
 
     if (isAdvancedMode) {
@@ -109,14 +107,7 @@ const PromptValuePanel: FC<IPromptValuePanelProps> = ({
     } else {
       return !modelConfig.configs.prompt_template
     }
-  }, [
-    chatPromptConfig?.prompt,
-    completionPromptConfig.prompt?.text,
-    isAdvancedMode,
-    mode,
-    modelConfig.configs.prompt_template,
-    modelModeType,
-  ])
+  })()
 
   const handleInputValueChange = (key: string, value: string | boolean) => {
     if (debugInputReadonly) return
@@ -220,13 +211,11 @@ const PromptValuePanel: FC<IPromptValuePanelProps> = ({
                           handleInputValueChange(key, nextValue)
                         }}
                       >
-                        <SelectTrigger
-                          aria-labelledby={`${baseId}-${key}-label`}
-                          className="w-full"
-                        >
+                        <SelectTrigger aria-labelledby={`${baseId}-${key}-label`}>
                           <SelectValue
                             placeholder={t(($) => $['placeholder.select'], { ns: 'common' })}
                           />
+                          <SelectIcon />
                         </SelectTrigger>
                         <SelectContent>
                           {(options || []).map((option) => (
@@ -347,4 +336,4 @@ const PromptValuePanel: FC<IPromptValuePanelProps> = ({
   )
 }
 
-export default React.memo(PromptValuePanel)
+export default memo(PromptValuePanel)

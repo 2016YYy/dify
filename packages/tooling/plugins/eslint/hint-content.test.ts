@@ -194,18 +194,124 @@ it('checks Infotip class helpers and same-file props without restricting unrelat
   expect(diagnostics.some(({ message }) => message.includes('"p-2"'))).toBe(true)
 })
 
-it('keeps centered dialogs on DialogContent while DialogPopup places custom surfaces', () => {
+it('keeps centered dialogs on DialogContent and side panels on Sheet while DialogPopup places custom surfaces', () => {
   const diagnostics = lintFixture(`
     import { DialogContent, DialogPopup } from '@langgenius/dify-ui/dialog'
     const examples = <>
       <DialogContent className="w-160 overflow-hidden" />
-      <DialogPopup className="fixed top-2 right-2 bottom-2 flex w-160 flex-col overflow-hidden rounded-xl" />
+      <DialogPopup className="fixed inset-0 flex h-dvh w-screen items-center justify-center overflow-hidden p-8" />
+      <DialogPopup className="fixed inset-y-2 inset-e-2 flex w-120 flex-col overflow-hidden rounded-xl" />
       <DialogPopup className="fixed top-1/2 left-1/2 w-120 -translate-x-1/2 -translate-y-1/2" />
     </>
   `)
-  expect(diagnostics).toHaveLength(4)
-  for (const className of ['top-1/2', 'left-1/2', '-translate-x-1/2', '-translate-y-1/2'])
+  expect(diagnostics).toHaveLength(5)
+  for (const className of [
+    'inset-y-2',
+    'top-1/2',
+    'left-1/2',
+    '-translate-x-1/2',
+    '-translate-y-1/2',
+  ])
     expect(diagnostics.some(({ message }) => message.includes(`"${className}"`))).toBe(true)
+})
+
+it('keeps the sheet edge, inset, radius and chrome owned by SheetContent', () => {
+  const diagnostics = lintFixture(`
+    import { SheetBody, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@langgenius/dify-ui/sheet'
+    const examples = <>
+      <SheetContent className="w-100 sm:w-160" />
+      <SheetContent className="top-16 right-0 rounded-2xl w-[420px] w-(--custom-width) [&>*]:w-10 shadow-none max-w-[calc(100vw-2rem)]" />
+      <SheetTitle className="sr-only" />
+      <SheetTitle className="system-md-semibold" />
+      <SheetHeader className="px-6" />
+      <SheetFooter className="flex-col items-stretch" />
+      <SheetBody className="gap-3 overflow-visible" />
+    </>
+  `)
+  const rejected = [
+    'top-16',
+    'right-0',
+    'rounded-2xl',
+    'w-[420px]',
+    'w-(--custom-width)',
+    '[&>*]:w-10',
+    'shadow-none',
+    'max-w-[calc(100vw-2rem)]',
+    'system-md-semibold',
+    'px-6',
+    'overflow-visible',
+  ]
+  expect(diagnostics).toHaveLength(rejected.length)
+  for (const className of rejected)
+    expect(diagnostics.some(({ message }) => message.includes(`"${className}"`))).toBe(true)
+})
+
+it('blocks margin, positioning, flex-item, sizing, visibility and overscroll overrides on overlay bodies', () => {
+  const diagnostics = lintFixture(`
+    import { AlertDialogBody } from '@langgenius/dify-ui/alert-dialog'
+    import { DialogBody } from '@langgenius/dify-ui/dialog'
+    import { SheetBody } from '@langgenius/dify-ui/sheet'
+    const examples = <>
+      <DialogBody className="flex flex-col gap-4 grid space-y-3 min-w-0 min-h-65 max-h-94 @container overscroll-contain" />
+      <AlertDialogBody className="flex flex-col items-start gap-2" />
+      <SheetBody className="flex flex-col gap-4 space-y-6" />
+      <DialogBody className="-mx-6 sm:mx-4 m-2! mt-2 [margin:8px] absolute [position:fixed] top-0 z-10 [z-index:10] flex-1 flex-none grow-0 shrink-0 basis-0 flex-[2] [flex:1] w-full [width:100%] h-40 hidden [overflow:visible] before:block [&>div]:hidden" />
+      <AlertDialogBody className="mbs-2 fixed w-80" />
+      <SheetBody className="overscroll-contain overscroll-auto md:overscroll-auto overscroll-y-none max-h-40 min-h-40 contents order-first -mx-4 relative inset-0 size-full invisible sr-only [overscroll-behavior:auto]" />
+    </>
+  `)
+  const rejected = [
+    '-mx-6',
+    'sm:mx-4',
+    'm-2!',
+    'mt-2',
+    '[margin:8px]',
+    'absolute',
+    '[position:fixed]',
+    'top-0',
+    'z-10',
+    '[z-index:10]',
+    'flex-1',
+    'flex-none',
+    'grow-0',
+    'shrink-0',
+    'basis-0',
+    'flex-[2]',
+    '[flex:1]',
+    'w-full',
+    '[width:100%]',
+    'h-40',
+    'hidden',
+    '[overflow:visible]',
+    'before:block',
+    '[&>div]:hidden',
+    'mbs-2',
+    'fixed',
+    'w-80',
+    'overscroll-contain',
+    'overscroll-auto',
+    'md:overscroll-auto',
+    'overscroll-y-none',
+    'max-h-40',
+    'min-h-40',
+    'contents',
+    'order-first',
+    '-mx-4',
+    'relative',
+    'inset-0',
+    'size-full',
+    'invisible',
+    'sr-only',
+    '[overscroll-behavior:auto]',
+  ]
+  expect(diagnostics).toHaveLength(rejected.length)
+  for (const className of rejected)
+    expect(diagnostics.some(({ message }) => message.includes(`"${className}"`))).toBe(true)
+  expect(
+    diagnostics.some(
+      ({ message }) => message.includes('"overscroll-contain"') && message.includes('SheetBody'),
+    ),
+  ).toBe(true)
 })
 
 it('keeps dialog sizes within the viewport bound owned by the surface', () => {
@@ -355,13 +461,72 @@ it('allows focus placement, state visibility and decoration without adding an in
 it('rejects nested focus variants while keeping relative feature imports outside the web contract', () => {
   const diagnostics = lintFixture(`
     import { Button as Action } from '@langgenius/dify-ui/button'
+    import { ScrollArea } from '@langgenius/dify-ui/scroll-area'
     import { Input } from './feature'
     const examples = <>
-      <Action className="focus-visible:hover:inset-ring-0 dark:focus-within:inset-ring-red-500! focus:hover:inset-ring-2" />
+      <Action className="focus-visible:hover:inset-ring-0 dark:focus-within:inset-ring-red-500! focus:hover:inset-ring-2 focus:!inset-ring-0 focus-visible:!inset-ring-0 dark:focus:!inset-ring-0 dark:focus-visible:!inset-ring-0 focus-visible:!outline-offset-2 focus:inset-ring focus-visible:inset-ring focus-visible:!inset-ring has-focus:inset-ring-2 group-focus-visible:inset-ring-2 peer-focus:inset-ring-2 in-focus-visible:inset-ring-2 data-focused:inset-ring-2 outline-offset-10 focus-visible:-outline-offset-10 [outline:none] focus-visible:[outline:2px_solid_red] focus-visible:[--tw-ring-color:red]" />
+      <ScrollArea className="inset-ring !inset-ring focus-visible:inset-ring" />
       <Input className="focus:ring-0" />
     </>
   `)
-  expect(diagnostics).toHaveLength(3)
+  expect(diagnostics).toHaveLength(24)
+})
+
+it('rejects InfotipTrigger sizing, arbitrary property, distortion, and pseudo-element bypasses across variants and important modifiers', () => {
+  const rejected = [
+    'size-5',
+    'w-5',
+    'h-5',
+    '[width:32px]',
+    'hover:[width:32px]',
+    '[width:32px]!',
+    '![width:32px]',
+    'md:[height:20px]',
+    'dark:[inline-size:24px]',
+    '[block-size:24px]!',
+    'hover:[min-width:20px]',
+    '[max-height:20px]!',
+    '[aspect-ratio:2/1]',
+    '[scale:1.2]',
+    '[zoom:1.2]',
+    '[display:block]',
+    '[overflow:hidden]',
+    '[background-image:linear-gradient(red,blue)]',
+    'scale-x-125',
+    'zoom-150',
+    'overflow-x-hidden',
+    'block',
+    'shrink-0',
+    'static',
+    'before:-inset-2',
+    'hover:before:-inset-2',
+    "after:content-['x']",
+    "dark:after:content-['x']",
+    '[&::before]:-inset-2',
+    'hover:[&:before]:-inset-2',
+    '[&::BEFORE]:-inset-2',
+    '[&>span]:hidden',
+    '[&::after]:absolute',
+    '[--spacing:1rem]',
+    '[position:static]',
+    'pointer-events-none',
+    '[pointer-events:none]',
+  ]
+  const diagnostics = lintFixture(`
+    import { InfotipTrigger } from '@langgenius/dify-ui/infotip'
+    const example = <InfotipTrigger aria-label="Help" className="${rejected.join(' ')}" />
+  `)
+  expect(diagnostics).toHaveLength(rejected.length)
+  for (const className of rejected) {
+    expect(
+      diagnostics.some(
+        ({ message }) =>
+          message.includes(`"${className}"`) &&
+          message.includes('is outside the InfotipTrigger styling contract.'),
+      ),
+      `Expected diagnostic for "${className}"`,
+    ).toBe(true)
+  }
 })
 
 it('allows segmented control layout and reserves the selection surface for the primitive', () => {

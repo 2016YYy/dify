@@ -1,4 +1,3 @@
-import type { FC } from 'react'
 import type { CommonNodeType } from '@/app/components/workflow/types'
 import { Button } from '@langgenius/dify-ui/button'
 import { cn } from '@langgenius/dify-ui/cn'
@@ -8,13 +7,13 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useStore as useReactFlowStore } from 'reactflow'
 import { NodeRunningStatus, WorkflowRunningStatus } from '@/app/components/workflow/types'
-import { EVENT_WORKFLOW_STOP } from '@/app/components/workflow/variable-inspect/types'
 import { useEventEmitterContextContext } from '@/context/event-emitter'
 import useCurrentVars from '../hooks/use-inspect-vars-crud'
 import { useNodesReadOnly } from '../hooks/use-workflow'
 import { useStore } from '../store/workflow'
+import { EVENT_WORKFLOW_STOP } from './types'
 
-const VariableInspectTrigger: FC = () => {
+const VariableInspectTrigger = () => {
   const { t } = useTranslation(['workflowDebug'])
   const { eventEmitter } = useEventEmitterContextContext()
 
@@ -74,7 +73,7 @@ const VariableInspectTrigger: FC = () => {
     >
       {!isRunning && !currentVars.length && (
         <Button
-          size="small"
+          size="sm"
           variant="secondary"
           disabled={nodesReadOnly}
           className={cn(
@@ -93,7 +92,7 @@ const VariableInspectTrigger: FC = () => {
       {!isRunning && currentVars.length > 0 && (
         <>
           <Button
-            size="small"
+            size="sm"
             variant="secondary"
             disabled={nodesReadOnly}
             className={cn(
@@ -109,7 +108,7 @@ const VariableInspectTrigger: FC = () => {
             {t(($) => $['debug.variableInspect.trigger.cached'], { ns: 'workflowDebug' })}
           </Button>
           <Button
-            size="small"
+            size="sm"
             variant="secondary"
             disabled={nodesReadOnly}
             className={cn(
@@ -129,7 +128,7 @@ const VariableInspectTrigger: FC = () => {
       {isRunning && (
         <>
           <Button
-            size="small"
+            size="sm"
             variant="secondary"
             className="flex h-6 shrink-0 items-center gap-1 rounded-md border-[0.5px] border-effects-highlight bg-components-actionbar-bg px-2 system-xs-medium text-text-accent shadow-lg backdrop-blur-xs hover:bg-components-actionbar-bg-accent"
             onClick={() => setShowVariableInspectPanel(true)}

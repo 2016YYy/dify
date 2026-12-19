@@ -1,7 +1,7 @@
 import type { ChildChunkResponse } from '@dify/contracts/api/console/datasets/types.gen'
-import type { FC } from 'react'
 import type { SegmentUpdater } from '@/models/datasets'
 import { cn } from '@langgenius/dify-ui/cn'
+import { DrawerTitle } from '@langgenius/dify-ui/drawer'
 import { Separator } from '@langgenius/dify-ui/separator'
 import { useMutation } from '@tanstack/react-query'
 import { memo, useRef, useState } from 'react'
@@ -26,12 +26,12 @@ type NewChildSegmentModalProps = {
   viewNewlyAddedChildChunk?: () => void
 }
 
-const NewChildSegmentModal: FC<NewChildSegmentModalProps> = ({
+const NewChildSegmentModal = ({
   chunkId,
   onCancel,
   onSave,
   viewNewlyAddedChildChunk,
-}) => {
+}: NewChildSegmentModalProps) => {
   const editorRef = useRef<HTMLDivElement>(null)
   const { t } = useTranslation(['common', 'datasetDocuments'])
   const [content, setContent] = useState('')
@@ -106,9 +106,9 @@ const NewChildSegmentModal: FC<NewChildSegmentModalProps> = ({
         )}
       >
         <div className="flex flex-col">
-          <div className="system-xl-semibold text-text-primary">
+          <DrawerTitle className="system-xl-semibold text-text-primary">
             {t(($) => $['segment.addChildChunk'], { ns: 'datasetDocuments' })}
-          </div>
+          </DrawerTitle>
           <div className="flex items-center gap-x-2">
             <SegmentIndexTag
               label={t(($) => $['segment.newChildChunk'], { ns: 'datasetDocuments' }) as string}

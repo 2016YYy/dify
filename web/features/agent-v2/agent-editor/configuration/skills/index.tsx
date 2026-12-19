@@ -7,13 +7,20 @@ import type {
 import type { UIEvent } from 'react'
 import type { AgentOrchestrateAddActionOptions } from '../add-actions-context'
 import type { AgentSkill } from '@/features/agent-v2/agent-composer/form-state'
+import { Badge } from '@langgenius/dify-ui/badge'
 import { Button } from '@langgenius/dify-ui/button'
 import { cn } from '@langgenius/dify-ui/cn'
+import { createDialogHandle, Dialog } from '@langgenius/dify-ui/dialog'
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@langgenius/dify-ui/menu'
-import { Popover, PopoverContent, PopoverTrigger } from '@langgenius/dify-ui/popover'
+import {
+  createPopoverHandle,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@langgenius/dify-ui/popover'
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
-import { useDebounce } from 'ahooks'
 import { noop } from 'es-toolkit/function'
+import { useDebouncedValue } from 'foxact/use-debounced-value'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { useCallback, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -36,7 +43,7 @@ import { ConfigureSection } from '../common/section'
 import { AgentConfigureTipContent } from '../common/tip-content'
 import { useAgentConfigApiContext, useAgentConfigSkills } from '../config-context'
 import { useAgentOrchestrateReadOnly } from '../read-only-context'
-import { AgentSkillItem } from './item'
+import { AgentSkillItem, AgentSkillPreviewDialogContent } from './item'
 import { AgentSkillUploadDialog } from './upload-dialog'
 
 const WORKSPACE_SKILLS_PAGE_SIZE = 20
@@ -71,11 +78,7 @@ function AgentSkillAddMenuItem({
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex min-w-0 items-center gap-2">
           <span className="truncate system-sm-medium text-text-secondary">{label}</span>
-          {badge && (
-            <span className="shrink-0 rounded-[5px] border border-divider-deep bg-components-badge-bg-dimm px-1.5 py-0.5 system-2xs-medium-uppercase text-text-tertiary">
-              {badge}
-            </span>
-          )}
+          {badge && <Badge>{badge}</Badge>}
         </span>
         <span className="line-clamp-2 system-xs-regular text-text-tertiary">{description}</span>
       </span>
@@ -171,12 +174,7 @@ function WorkspaceSkillPreview({ skill }: { skill?: SkillResponse }) {
       {!!skill.tags?.length && (
         <div className="flex flex-wrap gap-1">
           {skill.tags.slice(0, 5).map((tag) => (
-            <span
-              key={tag}
-              className="rounded-[5px] border border-divider-subtle bg-components-badge-bg-dimm px-1.5 py-0.5 system-2xs-medium-uppercase text-text-tertiary"
-            >
-              {tag}
-            </span>
+            <Badge key={tag}>{tag}</Badge>
           ))}
         </div>
       )}
@@ -204,7 +202,7 @@ function WorkspaceSkillSelector({
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([])
   const [previewSkillId, setPreviewSkillId] = useState<string | undefined>(undefined)
   const selectorRef = useRef<HTMLDivElement>(null)
-  const debouncedKeyword = useDebounce(keyword.trim(), { wait: 300 })
+  const debouncedKeyword = useDebouncedValue(keyword.trim(), 300)
   const { data: tagList = [] } = useQuery(
     consoleQuery.tags.get.queryOptions({
       input: {
@@ -437,6 +435,61 @@ function WorkspaceAgentSkillItem({
   )
 }
 
+type AgentSkillAddMenuView = 'menu' | 'workspace-selector'
+
+function AgentSkillAddPopoverPanel({
+  boundSkillIds,
+  enableSkill,
+  getInitialView,
+  isBindingPending,
+  onOpenUpload,
+  onSelectWorkspaceSkill,
+}: {
+  boundSkillIds: string[]
+  enableSkill: boolean
+  getInitialView: () => AgentSkillAddMenuView
+  isBindingPending: boolean
+  onOpenUpload: () => void
+  onSelectWorkspaceSkill: (skill: SkillResponse) => void
+}) {
+  const { t } = useTranslation(['agentV2'])
+  const [view, setView] = useState<AgentSkillAddMenuView>(getInitialView)
+
+  if (view === 'menu') {
+    return (
+      <div className="w-70 rounded-xl border-[0.5px] border-components-panel-border bg-components-panel-bg-blur p-1 shadow-lg backdrop-blur-[5px]">
+        {enableSkill && (
+          <AgentSkillAddMenuItem
+            iconClassName="i-custom-vender-agent-v2-building-blocks"
+            label={t(($) => $['agentDetail.configure.skills.addMenu.workspace.label'])}
+            description={t(($) => $['agentDetail.configure.skills.addMenu.workspace.description'])}
+            onClick={() => setView('workspace-selector')}
+          />
+        )}
+        <AgentSkillAddMenuItem
+          badge={t(($) => $['agentDetail.configure.skills.addMenu.upload.badge'])}
+          iconClassName="i-ri-upload-cloud-2-line"
+          label={t(($) => $['agentDetail.configure.skills.addMenu.upload.label'])}
+          description={t(($) => $['agentDetail.configure.skills.addMenu.upload.description'])}
+          onClick={onOpenUpload}
+        />
+      </div>
+    )
+  }
+
+  if (!enableSkill) return null
+
+  return (
+    <div className="w-[320px]">
+      <WorkspaceSkillSelector
+        boundSkillIds={boundSkillIds}
+        isBindingPending={isBindingPending}
+        onSelect={onSelectWorkspaceSkill}
+      />
+    </div>
+  )
+}
+
 export function AgentSkills() {
   const { t } = useTranslation(['agentV2'])
   const { t: tSkill } = useTranslation(['skill'])
@@ -444,10 +497,12 @@ export function AgentSkills() {
   const describeRequestError = useRequestErrorDescriber()
 
   const skillsListId = 'agent-configure-skills-list'
+  const addTriggerId = useId()
   const readOnly = useAgentOrchestrateReadOnly()
-  const [addMenuOpen, setAddMenuOpen] = useState(false)
-  const [addMenuView, setAddMenuView] = useState<'menu' | 'workspace-selector'>('menu')
-  const [isUploadOpen, setIsUploadOpen] = useState(false)
+  const [addMenuPopover] = useState(() => createPopoverHandle<AgentSkillAddMenuView>())
+  const [uploadDialog] = useState(() => createDialogHandle())
+  const [previewDialog] = useState(() => createDialogHandle<AgentSkill>())
+  const pendingAddMenuViewRef = useRef<AgentSkillAddMenuView>('menu')
   const promptAddCallbackRef = useRef<AgentOrchestrateAddActionOptions['onAdded']>(undefined)
   const apiContext = useAgentConfigApiContext()
   const { data: enableSkill } = useQuery(
@@ -545,41 +600,29 @@ export function AgentSkills() {
     (options?: AgentOrchestrateAddActionOptions) => {
       promptAddCallbackRef.current = options?.onAdded
       if (options?.skillSource === 'library' && enableSkill) {
-        setAddMenuView('workspace-selector')
-        setAddMenuOpen(true)
+        pendingAddMenuViewRef.current = 'workspace-selector'
+        addMenuPopover.open(addTriggerId)
         return
       }
 
       if (options?.skillSource === 'upload') {
-        setIsUploadOpen(true)
+        uploadDialog.open(null)
         return
       }
 
-      setAddMenuView('menu')
-      setAddMenuOpen(true)
+      pendingAddMenuViewRef.current = 'menu'
+      addMenuPopover.open(addTriggerId)
     },
-    [enableSkill],
+    [addMenuPopover, addTriggerId, enableSkill, uploadDialog],
   )
   useRegisterAgentOrchestrateAddAction('skills', handlePromptAdd)
 
-  const handleAddMenuOpenChange = useCallback((open: boolean) => {
-    setAddMenuOpen(open)
-    if (!open) {
-      setAddMenuView('menu')
-      promptAddCallbackRef.current = undefined
-    }
-  }, [])
-
-  const handleOpenWorkspaceSelector = useCallback(() => {
-    if (!enableSkill) return
-
-    setAddMenuView('workspace-selector')
-  }, [enableSkill])
+  const getInitialAddMenuView = useCallback(() => pendingAddMenuViewRef.current, [])
 
   const handleOpenUploadFromMenu = useCallback(() => {
-    setAddMenuOpen(false)
-    setIsUploadOpen(true)
-  }, [])
+    addMenuPopover.close()
+    uploadDialog.open(null)
+  }, [addMenuPopover, uploadDialog])
 
   const handleUploaded = useCallback(
     (skill: AgentSkill) => {
@@ -613,16 +656,21 @@ export function AgentSkills() {
           },
         ])
         promptAddCallbackRef.current = undefined
-        setAddMenuOpen(false)
-        setAddMenuView('menu')
+        addMenuPopover.close()
       })
     },
-    [boundSkillIds, enableSkill, hasLoadedAgentSkillBindings, replaceWorkspaceSkillBindings, t],
+    [
+      addMenuPopover,
+      boundSkillIds,
+      enableSkill,
+      hasLoadedAgentSkillBindings,
+      replaceWorkspaceSkillBindings,
+      t,
+    ],
   )
 
   const handleUploadOpenChange = useCallback((open: boolean) => {
     if (!open) promptAddCallbackRef.current = undefined
-    setIsUploadOpen(open)
   }, [])
 
   const handleRemoveWorkspaceSkill = useCallback(
@@ -686,13 +734,23 @@ export function AgentSkills() {
         panelContentClassName="flex flex-col gap-1"
         actions={
           !readOnly && (
-            <Popover open={addMenuOpen} onOpenChange={handleAddMenuOpenChange}>
+            <Popover
+              handle={addMenuPopover}
+              onOpenChange={(open, details) => {
+                if (!open && details.reason !== 'imperative-action')
+                  promptAddCallbackRef.current = undefined
+              }}
+              onOpenChangeComplete={(open) => {
+                if (!open) pendingAddMenuViewRef.current = 'menu'
+              }}
+            >
               <PopoverTrigger
+                id={addTriggerId}
                 render={
                   <Button
                     aria-label={t(($) => $['agentDetail.configure.skills.add'])}
                     variant="ghost"
-                    size="small"
+                    size="sm"
                     className="shrink-0 gap-1 px-2 data-popup-open:bg-state-base-hover"
                   >
                     <span aria-hidden className="i-ri-add-line size-3.5" />
@@ -703,45 +761,16 @@ export function AgentSkills() {
               <PopoverContent
                 align="end"
                 sideOffset={4}
-                className={
-                  addMenuView === 'menu'
-                    ? 'w-70 bg-components-panel-bg-blur p-1 shadow-lg backdrop-blur-[5px]'
-                    : 'w-[320px] overflow-visible border-none bg-transparent p-0 shadow-none'
-                }
+                className="overflow-visible border-none bg-transparent p-0 shadow-none"
               >
-                {addMenuView === 'menu' ? (
-                  <>
-                    {enableSkill && (
-                      <AgentSkillAddMenuItem
-                        iconClassName="i-custom-vender-agent-v2-building-blocks"
-                        label={t(($) => $['agentDetail.configure.skills.addMenu.workspace.label'])}
-                        description={t(
-                          ($) => $['agentDetail.configure.skills.addMenu.workspace.description'],
-                        )}
-                        onClick={handleOpenWorkspaceSelector}
-                      />
-                    )}
-                    <AgentSkillAddMenuItem
-                      badge={t(($) => $['agentDetail.configure.skills.addMenu.upload.badge'])}
-                      iconClassName="i-ri-upload-cloud-2-line"
-                      label={t(($) => $['agentDetail.configure.skills.addMenu.upload.label'])}
-                      description={t(
-                        ($) => $['agentDetail.configure.skills.addMenu.upload.description'],
-                      )}
-                      onClick={handleOpenUploadFromMenu}
-                    />
-                  </>
-                ) : (
-                  enableSkill && (
-                    <WorkspaceSkillSelector
-                      boundSkillIds={boundSkillIds}
-                      isBindingPending={
-                        !hasLoadedAgentSkillBindings || isReplacingAgentSkillBindings
-                      }
-                      onSelect={handleSelectWorkspaceSkill}
-                    />
-                  )
-                )}
+                <AgentSkillAddPopoverPanel
+                  boundSkillIds={boundSkillIds}
+                  enableSkill={Boolean(enableSkill)}
+                  getInitialView={getInitialAddMenuView}
+                  isBindingPending={!hasLoadedAgentSkillBindings || isReplacingAgentSkillBindings}
+                  onOpenUpload={handleOpenUploadFromMenu}
+                  onSelectWorkspaceSkill={handleSelectWorkspaceSkill}
+                />
               </PopoverContent>
             </Popover>
           )
@@ -768,6 +797,7 @@ export function AgentSkills() {
                 apiContext={apiContext}
                 canDownload
                 canRemove={!readOnly}
+                previewDialog={previewDialog}
                 skill={skill}
                 onRemove={handleRemoveSkill}
               />
@@ -775,9 +805,14 @@ export function AgentSkills() {
           </>
         )}
       </ConfigureSection>
+      <Dialog handle={previewDialog}>
+        {({ payload }) => (
+          <AgentSkillPreviewDialogContent apiContext={apiContext} canDownload skill={payload} />
+        )}
+      </Dialog>
       <AgentSkillUploadDialog
         apiContext={apiContext}
-        open={isUploadOpen}
+        handle={uploadDialog}
         onOpenChange={handleUploadOpenChange}
         onUploaded={handleUploaded}
       />
@@ -789,33 +824,46 @@ export function AgentTemplateSkills() {
   const { t } = useTranslation(['agentV2'])
   const labelId = useId()
   const { apiContext, skills } = useAgentConfigSkills()
+  const [previewDialog] = useState(() => createDialogHandle<AgentSkill>())
 
   return (
-    <ConfigureSection
-      label={t(($) => $['agentDetail.configure.skills.label'])}
-      labelId={labelId}
-      tip={<AgentConfigureTipContent type="skills" />}
-    >
-      {skills.length === 0 ? (
-        <ConfigureSectionEmpty
-          title={t(($) => $['agentDetail.configure.skills.empty.title'])}
-          description={t(($) => $['agentDetail.configure.skills.empty.description'])}
-        />
-      ) : (
-        <ul className="flex flex-col gap-1">
-          {skills.map((skill) => (
-            <li key={skill.id}>
-              <AgentSkillItem
-                apiContext={apiContext}
-                canDownload={false}
-                canRemove={false}
-                skill={skill}
-                onRemove={noop}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-    </ConfigureSection>
+    <>
+      <ConfigureSection
+        label={t(($) => $['agentDetail.configure.skills.label'])}
+        labelId={labelId}
+        tip={<AgentConfigureTipContent type="skills" />}
+      >
+        {skills.length === 0 ? (
+          <ConfigureSectionEmpty
+            title={t(($) => $['agentDetail.configure.skills.empty.title'])}
+            description={t(($) => $['agentDetail.configure.skills.empty.description'])}
+          />
+        ) : (
+          <ul className="flex flex-col gap-1">
+            {skills.map((skill) => (
+              <li key={skill.id}>
+                <AgentSkillItem
+                  apiContext={apiContext}
+                  canDownload={false}
+                  canRemove={false}
+                  previewDialog={previewDialog}
+                  skill={skill}
+                  onRemove={noop}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </ConfigureSection>
+      <Dialog handle={previewDialog}>
+        {({ payload }) => (
+          <AgentSkillPreviewDialogContent
+            apiContext={apiContext}
+            canDownload={false}
+            skill={payload}
+          />
+        )}
+      </Dialog>
+    </>
   )
 }

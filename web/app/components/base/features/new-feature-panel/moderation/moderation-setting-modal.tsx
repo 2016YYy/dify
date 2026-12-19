@@ -1,4 +1,4 @@
-import type { FC, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { ModerationConfig, ModerationContentConfig } from '@/models/debug'
 import type { CodeBasedExtensionItem } from '@/service/console/code-based-extension-query'
 import { Alert, AlertTitle } from '@langgenius/dify-ui/alert'
@@ -65,7 +65,7 @@ type ModerationSettingModalProps = {
   onSave: (moderationConfig: ModerationConfig) => void
 }
 
-const ModerationSettingModal: FC<ModerationSettingModalProps> = ({ data, onSave }) => {
+const ModerationSettingModal = ({ data, onSave }: ModerationSettingModalProps) => {
   const { t } = useTranslation(['appDebug', 'common', 'navigation'])
   const docLink = useDocLink()
   const locale = useLocale()
@@ -486,12 +486,12 @@ const ModerationSettingModal: FC<ModerationSettingModalProps> = ({ data, onSave 
           </div>
         </DialogBody>
         <DialogFooter>
-          <DialogClose render={<Button type="button" size="medium" className="min-w-18" />}>
+          <DialogClose render={<Button type="button" size="md" className="min-w-18" />}>
             {t(($) => $['operation.cancel'], { ns: 'common' })}
           </DialogClose>
           <Button
             variant="primary"
-            size="medium"
+            size="md"
             type="submit"
             disabled={localeData.type === 'openai_moderation' && !isOpenAIProviderConfigured}
             className="min-w-18"

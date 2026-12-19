@@ -1,12 +1,12 @@
 import type { DatasetDetailWithPartialMembersResponse } from '@dify/contracts/api/console/datasets/types.gen'
 import type { AccountWithRoleResponse } from '@dify/contracts/api/console/workspaces/types.gen'
-import type { FC } from 'react'
 import type { RetrievalConfig } from '@/types/app'
 import { Button } from '@langgenius/dify-ui/button'
 import { cn } from '@langgenius/dify-ui/cn'
+import { DrawerTitle } from '@langgenius/dify-ui/drawer'
 import { Input } from '@langgenius/dify-ui/input'
 import { Textarea } from '@langgenius/dify-ui/textarea'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { isEqual } from 'es-toolkit/predicate'
 import { useQueryState } from 'nuqs'
 import { useId, useMemo, useRef, useState } from 'react'
@@ -30,13 +30,11 @@ import { useDocLink } from '@/context/i18n'
 import { IndexingType } from '@/models/datasets'
 import { PermissionLevel } from '@/models/permission'
 import { consoleQuery } from '@/service/console'
-import { updateDatasetSetting } from '@/service/datasets'
 import { getErrorMessage } from '@/utils/error-message'
 import { RetrievalChangeTip, RetrievalSection } from './retrieval-section'
 
 type SettingsModalProps = {
   currentDataset: DatasetDetailWithPartialMembersResponse
-  height?: string
   onCancel: () => void
   onSave: (newDataset: DatasetDetailWithPartialMembersResponse) => void
 }
@@ -49,12 +47,7 @@ const labelClass = `
   flex w-[168px] shrink-0
 `
 
-const SettingsModal: FC<SettingsModalProps> = ({
-  currentDataset,
-  height = 'calc(100vh - 72px)',
-  onCancel,
-  onSave,
-}) => {
+const SettingsModal = ({ currentDataset, onCancel, onSave }: SettingsModalProps) => {
   const { data: embeddingModelList = [] } = useQuery(
     consoleQuery.workspaces.current.models.modelTypes.byModelType.get.queryOptions({
       input: { params: { model_type: ModelTypeEnum.textEmbedding } },
@@ -74,6 +67,10 @@ const SettingsModal: FC<SettingsModalProps> = ({
   const isExternal = currentDataset.provider === 'external'
   const [, setSettingsDestination] = useQueryState(settingsQueryParamName, settingsQueryParser)
   const [loading, setLoading] = useState(false)
+  // The save handler reports the failure itself.
+  const { mutateAsync: updateDataset } = useMutation(
+    consoleQuery.datasets.byDatasetId.patch.mutationOptions({ meta: { errorToast: false } }),
+  )
   const [localeCurrentDataset, setLocaleCurrentDataset] = useState({ ...currentDataset })
   const [topK, setTopK] = useState(localeCurrentDataset.external_retrieval_model?.top_k ?? 2)
   const [scoreThreshold, setScoreThreshold] = useState(
@@ -149,7 +146,7 @@ const SettingsModal: FC<SettingsModalProps> = ({
       // selected rerank model on save. See `normalizeRetrievalConfigForSave` for details.
       const retrievalConfigForSave = normalizeRetrievalConfigForSave(retrievalConfig)
       const requestParams = {
-        datasetId: id,
+        params: { dataset_id: id },
         body: {
           name,
           description,
@@ -184,7 +181,7 @@ const SettingsModal: FC<SettingsModalProps> = ({
           }
         })
       }
-      await updateDatasetSetting(requestParams)
+      await updateDataset(requestParams)
       toast.success(t(($) => $['actionMsg.modifiedSuccessfully'], { ns: 'common' }))
       onSave({
         ...localeCurrentDataset,
@@ -229,13 +226,15 @@ const SettingsModal: FC<SettingsModalProps> = ({
     <div
       className="flex min-h-0 w-full flex-col overflow-hidden rounded-xl border-[0.5px] border-components-panel-border bg-components-panel-bg shadow-xl"
       style={{
-        height,
+        height: 'calc(100vh - 72px)',
       }}
       ref={ref}
     >
       <div className="flex h-14 shrink-0 items-center justify-between border-b border-divider-regular ps-6 pe-5">
         <div className="flex flex-col text-base font-semibold text-text-primary">
-          <div className="leading-6">{t(($) => $.title, { ns: 'datasetSettings' })}</div>
+          <DrawerTitle className="leading-6">
+            {t(($) => $.title, { ns: 'datasetSettings' })}
+          </DrawerTitle>
         </div>
         <div className="flex items-center">
           <button

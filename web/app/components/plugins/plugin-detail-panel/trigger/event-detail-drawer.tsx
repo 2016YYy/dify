@@ -1,7 +1,6 @@
 'use client'
 
 import type { TFunction } from 'i18next'
-import type { FC } from 'react'
 import type { TriggerEvent } from '@/app/components/plugins/types'
 import type { TriggerProviderApiEntity } from '@/app/components/workflow/block-selector/types'
 import { cn } from '@langgenius/dify-ui/cn'
@@ -11,6 +10,7 @@ import {
   DrawerContent,
   DrawerPopup,
   DrawerPortal,
+  DrawerTitle,
   DrawerViewport,
 } from '@langgenius/dify-ui/drawer'
 import { IconButton } from '@langgenius/dify-ui/icon-button'
@@ -65,7 +65,7 @@ const convertSchemaToField = (schema: any): any => {
   return field
 }
 
-export const EventDetailDrawer: FC<EventDetailDrawerProps> = (props) => {
+export const EventDetailDrawer = (props: EventDetailDrawerProps) => {
   const { open = true, eventInfo, providerInfo, onClose } = props
   const language = useLanguage()
   const { t } = useTranslation(['tools', 'common', 'plugin', 'pluginTrigger'])
@@ -128,9 +128,9 @@ export const EventDetailDrawer: FC<EventDetailDrawerProps> = (props) => {
                     packageName={providerInfo.name.split('/').pop() || ''}
                   />
                 </div>
-                <div className="mt-1 system-md-semibold text-text-primary">
+                <DrawerTitle className="mt-1 system-md-semibold text-text-primary">
                   {eventInfo?.identity?.label[language]}
-                </div>
+                </DrawerTitle>
                 <Description
                   className="mt-3 mb-2 h-auto"
                   text={eventInfo.description[language]!}

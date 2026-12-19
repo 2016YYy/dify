@@ -1,5 +1,5 @@
 'use client'
-import type { FC } from 'react'
+import { DrawerTitle } from '@langgenius/dify-ui/drawer'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@langgenius/dify-ui/tooltip'
 import { useTranslation } from 'react-i18next'
 import { WorkflowContextProvider } from '@/app/components/workflow/context'
@@ -13,7 +13,7 @@ type ILogDetail = {
   canReplay?: boolean
 }
 
-const DetailPanel: FC<ILogDetail> = ({ appId, runID, onClose, canReplay = false }) => {
+const DetailPanel = ({ appId, runID, onClose, canReplay = false }: ILogDetail) => {
   const { t } = useTranslation(['appLog', 'common'])
   const router = useRouter()
 
@@ -32,9 +32,9 @@ const DetailPanel: FC<ILogDetail> = ({ appId, runID, onClose, canReplay = false 
         <span aria-hidden="true" className="i-ri-close-line size-4 text-text-tertiary" />
       </button>
       <div className="flex items-center bg-components-panel-bg">
-        <h1 className="shrink-0 px-4 py-1 system-xl-semibold text-text-primary">
+        <DrawerTitle className="shrink-0 px-4 py-1 system-xl-semibold text-text-primary">
           {t(($) => $['runDetail.workflowTitle'], { ns: 'appLog' })}
-        </h1>
+        </DrawerTitle>
         {canReplay && (
           <Tooltip>
             <TooltipTrigger
